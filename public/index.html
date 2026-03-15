@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Test Client</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0d1117;
+      --panel-bg: #161b22;
+      --border-color: #30363d;
+      --text-main: #c9d1d9;
+      --text-muted: #8b949e;
+      --accent-color: #58a6ff;
+      --success-color: #3fb950;
+      --error-color: #f85149;
+      --get-color: #61afef;
+      --post-color: #98c379;
+      --put-color: #e5c07b;
+      --delete-color: #e06c75;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 1rem 2rem;
+      background-color: var(--panel-bg);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 280px;
+      border-right: 1px solid var(--border-color);
+      background-color: var(--panel-bg);
+      overflow-y: auto;
+      padding: 1rem 0;
+    }
+
+    .endpoint-item {
+      padding: 0.75rem 1.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: background 0.2s;
+      font-size: 0.9rem;
+    }
+
+    .endpoint-item:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .method-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    .method-badge.GET { color: var(--get-color); background: rgba(97, 175, 239, 0.1); }
+    .method-badge.POST { color: var(--post-color); background: rgba(152, 195, 121, 0.1); }
+    .method-badge.PUT { color: var(--put-color); background: rgba(229, 192, 123, 0.1); }
+    .method-badge.DELETE { color: var(--delete-color); background: rgba(224, 108, 117, 0.1); }
+
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .request-bar {
+      display: flex;
+      gap: 0.5rem;
+      background-color: var(--panel-bg);
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    select, input, button, textarea {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent-color);
+    }
+
+    input {
+      flex: 1;
+    }
+
+    button {
+      background-color: var(--accent-color);
+      color: white;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      padding: 0.75rem 2rem;
+    }
+
+    button:hover {
+      background-color: #4096ff;
+    }
+
+    .panel {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 200px;
+    }
+
+    .panel-header {
+      padding: 0.75rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .status-badge {
+      font-size: 0.85rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .status-badge.success {
+      display: inline-block;
+      color: var(--success-color);
+      background: rgba(63, 185, 80, 0.1);
+    }
+
+    .status-badge.error {
+      display: inline-block;
+      color: var(--error-color);
+      background: rgba(248, 81, 73, 0.1);
+    }
+
+    textarea {
+      flex: 1;
+      border: none;
+      border-radius: 0 0 8px 8px;
+      resize: none;
+      font-family: monospace;
+      padding: 1.5rem;
+      background-color: var(--bg-color);
+      color: #9cdcfe;
+    }
+
+    pre {
+      flex: 1;
+      margin: 0;
+      padding: 1.5rem;
+      overflow: auto;
+      font-family: monospace;
+      font-size: 0.9rem;
+      color: #9cdcfe;
+      background-color: var(--bg-color);
+      border-radius: 0 0 8px 8px;
+    }
+
+    .string { color: #ce9178; }
+    .number { color: #b5cea8; }
+    .boolean { color: #569cd6; }
+    .null { color: #569cd6; }
+    .key { color: #9cdcfe; }
+
+    .tabs {
+      display: flex;
+      padding: 0 1rem;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--panel-bg);
+      border-radius: 8px 8px 0 0;
+    }
+
+    .tab {
+      padding: 1rem 1.5rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      color: var(--accent-color);
+      border-bottom-color: var(--accent-color);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-color)"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    <h2>API Tester</h2>
+  </header>
+
+  <main>
+    <div class="sidebar" id="sidebar">
+      <!-- Generated via JS -->
+    </div>
+
+    <div class="content">
+      <div class="request-bar">
+        <select id="method">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input type="text" id="url" value="http://localhost:5000/users" placeholder="Enter request URL">
+        <button onclick="sendRequest()" id="sendBtn">Send Request</button>
+      </div>
+
+      <div class="panel">
+        <div class="tabs">
+          <div class="tab active">Body (JSON)</div>
+        </div>
+        <textarea id="reqBody" placeholder="Enter JSON body here... (for POST/PUT)"></textarea>
+      </div>
+
+      <div class="panel" style="flex: 1.5;">
+        <div class="panel-header">
+          <span>Response</span>
+          <span id="resStatus" class="status-badge"></span>
+        </div>
+        <pre id="resBody">Hit 'Send Request' to get a response...</pre>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const endpoints = [
+      { method: 'GET', path: '/users', name: 'Get all users', body: '' },
+      { method: 'POST', path: '/users', name: 'Create user', body: '{\n  "username": "new_user",\n  "password": "password123",\n  "email": "new@example.com",\n  "role": "ROLE_ID_HERE"\n}' },
+      { method: 'GET', path: '/users/USER_ID_HERE', name: 'Get user by ID', body: '' },
+      { method: 'PUT', path: '/users/USER_ID_HERE', name: 'Update user', body: '{\n  "fullName": "Updated Name"\n}' },
+      { method: 'DELETE', path: '/users/USER_ID_HERE', name: 'Soft delete user', body: '' },
+      { method: 'POST', path: '/users/enable', name: 'Enable User', body: '{\n  "username": "testuser",\n  "email": "user@example.com"\n}' },
+      { method: 'POST', path: '/users/disable', name: 'Disable User', body: '{\n  "username": "testuser",\n  "email": "user@example.com"\n}' },
+      { method: 'GET', path: '/roles', name: 'Get all roles', body: '' },
+      { method: 'POST', path: '/roles', name: 'Create role', body: '{\n  "name": "Manager",\n  "description": "Store Manager"\n}' },
+      { method: 'GET', path: '/roles/ROLE_ID_HERE/users', name: 'Get users by role', body: '' }
+    ];
+
+    const baseUrl = 'http://localhost:5000';
+
+    // Render Sidebar
+    const sidebar = document.getElementById('sidebar');
+    endpoints.forEach((ep) => {
+      const div = document.createElement('div');
+      div.className = 'endpoint-item';
+      div.innerHTML = `
+        <span class="method-badge ${ep.method}">${ep.method}</span>
+        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${ep.name}</span>
+      `;
+      div.onclick = () => selectEndpoint(ep);
+      sidebar.appendChild(div);
+    });
+
+    function selectEndpoint(ep) {
+      document.getElementById('method').value = ep.method;
+      document.getElementById('url').value = baseUrl + ep.path;
+      document.getElementById('reqBody').value = ep.body;
+      document.getElementById('resBody').innerHTML = '';
+      document.getElementById('resStatus').style.display = 'none';
+    }
+
+    // JSON Syntax Highlighter
+    function syntaxHighlight(json) {
+      if (typeof json != 'string') {
+        json = JSON.stringify(json, undefined, 2);
+      }
+      json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+        var cls = 'number';
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) {
+            cls = 'key';
+          } else {
+            cls = 'string';
+          }
+        } else if (/true|false/.test(match)) {
+          cls = 'boolean';
+        } else if (/null/.test(match)) {
+          cls = 'null';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+
+    async function sendRequest() {
+      const method = document.getElementById('method').value;
+      const url = document.getElementById('url').value;
+      const bodyStr = document.getElementById('reqBody').value.trim();
+      
+      const sendBtn = document.getElementById('sendBtn');
+      const resBody = document.getElementById('resBody');
+      const resStatus = document.getElementById('resStatus');
+
+      sendBtn.textContent = 'Sending...';
+      sendBtn.style.opacity = '0.7';
+
+      try {
+        const options = {
+          method,
+          headers: {
+            'Accept': 'application/json'
+          }
+        };
+
+        if ((method === 'POST' || method === 'PUT') && bodyStr) {
+          options.headers['Content-Type'] = 'application/json';
+          options.body = bodyStr;
+        }
+
+        const start = performance.now();
+        const response = await fetch(url, options);
+        const end = performance.now();
+        const time = (end - start).toFixed(0);
+
+        const data = await response.json().catch(() => ({ error: 'Could not parse JSON response' }));
+        
+        resStatus.textContent = `${response.status} ${response.statusText} (${time}ms)`;
+        resStatus.className = `status-badge ${response.ok ? 'success' : 'error'}`;
+        
+        resBody.innerHTML = syntaxHighlight(data);
+      } catch (err) {
+        resStatus.textContent = `Error`;
+        resStatus.className = `status-badge error`;
+        resBody.textContent = 'Connection failed. Make sure the backend server (localhost:5000) is running.\n\nError: ' + err.message;
+      } finally {
+        sendBtn.textContent = 'Send Request';
+        sendBtn.style.opacity = '1';
+      }
+    }
+  </script>
+</body>
+</html>
